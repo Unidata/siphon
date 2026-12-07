@@ -105,7 +105,7 @@ Look at the variables available in this dataset
 
  .. code-block:: none
 
-    {'N3C', 'NMD', 'N0K', 'N2B', 'N2K', 'DVL', 'NZU', 'NXG', 'NXU', 'N3X', 'N0B', 'NZQ', 'NYU', 'N0C', 'N2Q', 'N0V', 'N0U', 'DOD', 'NXM', 'NZC', 'NAX', 'NXQ', 'N2H', 'NAH', 'NXX', 'NYM', 'DSD', 'N1G', 'NBC', 'NAU', 'N1P', 'N0Z', 'OHA', 'NZX', 'DTA', 'DSP', 'NZG', 'NXK', 'NYX', 'N2S', 'N2M', 'N3S', 'N1Q', 'N1M', 'NBX', 'NBH', 'NYH', 'DPR', 'N2X', 'N3H', 'NZB', 'N0S', 'N0H', 'NZH', 'DPA', 'NVW', 'N3B', 'DAA', 'NXB', 'N1H', 'NAK', 'N1S', 'N2C', 'NYQ', 'NAC', 'DU3', 'NZK', 'N0X', 'NAG', 'NAM', 'NXC', 'HHC', 'N0Q', 'NYB', 'NBU', 'NST', 'DHR', 'NYC', 'NET', 'DU6', 'PTA', 'NBM', 'NVL', 'NAQ', 'NBQ', 'NYK', 'N3U', 'N3M', 'N1K', 'N1X', 'NAB', 'NYG', 'NZM', 'EET', 'NBB', 'NXH', 'N0G', 'N1B', 'N0M', 'N3Q', 'NCR', 'N2U', 'N3K', 'NBK', 'N1C', 'NTP', 'N1U', 'N0R'}
+    {'NBB', 'N0R', 'N0U', 'N1P', 'N2M', 'NZG', 'NYM', 'NXG', 'NXQ', 'HHC', 'DSP', 'N1H', 'N3M', 'N0Z', 'N2K', 'N1K', 'N0G', 'NZM', 'NBH', 'N0C', 'NYU', 'N3K', 'NXM', 'NBC', 'N1Q', 'N2C', 'NAQ', 'NXC', 'NYH', 'N0V', 'DVL', 'NYB', 'NAM', 'NVW', 'N0H', 'NBM', 'NVL', 'NZH', 'NAB', 'NZB', 'NTP', 'NYG', 'NZC', 'N2B', 'N2U', 'N3U', 'DHR', 'DSD', 'N0S', 'NXB', 'N1B', 'N3B', 'DU6', 'NAK', 'DU3', 'NZQ', 'N1G', 'NZU', 'NAU', 'NXX', 'NYK', 'N0K', 'N0X', 'NAH', 'DAA', 'NZX', 'N1C', 'NBK', 'N3S', 'NBU', 'N1M', 'NAG', 'DPA', 'N1U', 'N3X', 'N0M', 'NYX', 'NXH', 'N2H', 'NXK', 'NST', 'N3H', 'N2X', 'DPR', 'OHA', 'NZK', 'N3Q', 'NYC', 'N1S', 'N0Q', 'N1X', 'NCR', 'N0B', 'NMD', 'N2Q', 'DOD', 'NXU', 'NAC', 'NYQ', 'NBX', 'DTA', 'NET', 'N3C', 'N2S', 'NBQ', 'PTA', 'NAX', 'EET'}
 
 
 
@@ -133,7 +133,7 @@ is represented as a string, it shows the encoded URL.
  .. code-block:: none
 
 
-    var=N0B&time=2026-11-14T01%3A24%3A49.648727%2B00%3A00&stn=FTG
+    var=N0B&time=2026-12-07T23%3A12%3A04.981952%2B00%3A00&stn=FTG
 
 
 
@@ -199,7 +199,7 @@ find one NIDS file in the return.
 
  .. code-block:: none
 
-    ['Level3_FTG_N0B_20261114_0117.nids']
+    ['Level3_FTG_N0B_20261207_2310.nids']
 
 
 
@@ -224,7 +224,7 @@ We see URLs for OPeNDAP, CDMRemote, and HTTPServer (direct download).
 
  .. code-block:: none
 
-    {'OPENDAP': 'https://thredds.ucar.edu/thredds/dodsC/nexrad/level3/IDD/N0B/FTG/20261114/Level3_FTG_N0B_20261114_0117.nids', 'HTTPServer': 'https://thredds.ucar.edu/thredds/fileServer/nexrad/level3/IDD/N0B/FTG/20261114/Level3_FTG_N0B_20261114_0117.nids', 'CdmRemote': 'https://thredds.ucar.edu/thredds/cdmremote/nexrad/level3/IDD/N0B/FTG/20261114/Level3_FTG_N0B_20261114_0117.nids'}
+    {'OPENDAP': 'https://thredds.ucar.edu/thredds/dodsC/nexrad/level3/IDD/N0B/FTG/20261207/Level3_FTG_N0B_20261207_2310.nids', 'HTTPServer': 'https://thredds.ucar.edu/thredds/fileServer/nexrad/level3/IDD/N0B/FTG/20261207/Level3_FTG_N0B_20261207_2310.nids', 'CdmRemote': 'https://thredds.ucar.edu/thredds/cdmremote/nexrad/level3/IDD/N0B/FTG/20261207/Level3_FTG_N0B_20261207_2310.nids'}
 
 
 
@@ -338,7 +338,7 @@ Finally, we plot them up using matplotlib.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 2.139 seconds)
+   **Total running time of the script:** (0 minutes 3.728 seconds)
 
 
 .. _sphx_glr_download_examples_Radar_Server_Level_3.py:

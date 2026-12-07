@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:23.245** total execution time for 2 files **from examples/upperair**:
+**00:33.059** total execution time for 2 files **from examples/upperair**:
 
 .. container::
 
@@ -33,8 +33,8 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_examples_upperair_IGRA2_Request.py` (``IGRA2_Request.py``)
-     - 00:19.443
+     - 00:21.376
      - 0.0
    * - :ref:`sphx_glr_examples_upperair_Wyoming_Request.py` (``Wyoming_Request.py``)
-     - 00:03.802
+     - 00:11.682
      - 0.0
