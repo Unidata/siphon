@@ -476,7 +476,10 @@ class Dataset:
     access_urls : CaseInsensitiveDict[str, str]
         A dictionary of access urls whose keywords are the access service
         types defined in the catalog (for example, "OPENDAP", "NetcdfSubset",
-        "WMS", etc.
+        "WMS", etc.). When multiple services share the same service type
+        (such as THREDDS v5 ``ncssGrid`` and ``ncssPoint`` services both using
+        ``NetcdfSubset``), those entries are keyed by their service names
+        instead so none are overwritten.
 
     """
 
@@ -499,6 +502,7 @@ class Dataset:
         self.url_path = element_node.attrib.get('urlPath', None)
         self.catalog_name = ''
         self.access_element_info = {}
+        self._access_service_types = CaseInsensitiveDict({})
         self._resolved = False
         self._resolverUrl = None
         # if latest.xml, resolve the latest url
@@ -569,8 +573,10 @@ class Dataset:
         service_name = metadata.get('serviceName', None)
 
         access_urls = CaseInsensitiveDict({})
+        access_service_types = CaseInsensitiveDict({})
         server_url = _find_base_tds_url(catalog_url)
 
+        service_entries = []
         # process access urls for datasets that reference top
         # level catalog services (individual or compound service
         # types).
@@ -582,10 +588,10 @@ class Dataset:
                 if isinstance(service, CompoundService):
                     for subservice in service.services:
                         server_base = urljoin(server_url, subservice.base)
-                        access_urls[subservice.service_type] = server_base + self.url_path
+                        service_entries.append((subservice, server_base + self.url_path))
                 else:
                     server_base = urljoin(server_url, service.base)
-                    access_urls[service.service_type] = server_base + self.url_path
+                    service_entries.append((service, server_base + self.url_path))
 
         # process access children of dataset elements
         for sname in self.access_element_info:
@@ -593,9 +599,28 @@ class Dataset:
                 service = all_service_dict[sname]
                 url_path = self.access_element_info[sname]
                 server_base = urljoin(server_url, service.base)
-                access_urls[service.service_type] = server_base + url_path
+                service_entries.append((service, server_base + url_path))
+
+        # Disambiguate services that share a serviceType (e.g. THREDDS v5
+        # ncssGrid and ncssPoint both using NetcdfSubset) by keying them
+        # with their distinct service names instead of overwriting.
+        service_names_by_type = CaseInsensitiveDict({})
+        for service, _ in service_entries:
+            if service.service_type not in service_names_by_type:
+                service_names_by_type[service.service_type] = set()
+            service_names_by_type[service.service_type].add(CaseInsensitiveStr(service.name))
+
+        for service, url in service_entries:
+            key = (
+                service.name
+                if len(service_names_by_type[service.service_type]) > 1
+                else service.service_type
+            )
+            access_urls[key] = url
+            access_service_types[key] = service.service_type
 
         self.access_urls = access_urls
+        self._access_service_types = access_service_types
 
     def add_access_element_info(self, access_element):
         """Create an access method from a catalog element."""
@@ -699,10 +724,33 @@ class Dataset:
                     service = service_name
                     break
             else:
-                raise RuntimeError('Subset access is not available for this dataset.')
-        elif service not in self.ncss_service_names:
-            raise ValueError(service + ' is not a valid service for subset. Options are: '
-                             + ', '.join(self.ncss_service_names))
+                for service_name in self.access_urls:
+                    if (
+                        service_name in self._access_service_types
+                        and self._access_service_types[service_name] in self.ncss_service_names
+                    ):
+                        service = service_name
+                        break
+                else:
+                    raise RuntimeError('Subset access is not available for this dataset.')
+        else:
+            service_ci = CaseInsensitiveStr(service)
+            is_valid = (
+                service_ci in self.ncss_service_names
+                or (
+                    service_ci in self._access_service_types
+                    and self._access_service_types[service_ci] in self.ncss_service_names
+                )
+            )
+            if not is_valid:
+                valid_services = list(self.ncss_service_names) + [
+                    name for name in self.access_urls
+                    if name in self._access_service_types
+                    and self._access_service_types[name] in self.ncss_service_names
+                    and name not in self.ncss_service_names
+                ]
+                raise ValueError(service + ' is not a valid service for subset. Options are: '
+                                 + ', '.join(valid_services))
 
         return self.access_with_service(service)
 
@@ -724,7 +772,8 @@ class Dataset:
 
         """
         service = CaseInsensitiveStr(service)
-        if service == 'CdmRemote':
+        service_type = self._access_service_types.get(service, service)
+        if service_type == 'CdmRemote':
             if use_xarray:
                 from .cdmr.xarray_support import CDMRemoteStore
                 try:
@@ -736,7 +785,7 @@ class Dataset:
             else:
                 from .cdmr import Dataset as CDMRDataset
                 provider = CDMRDataset
-        elif service == 'OPENDAP' or service == 'DODS':
+        elif service_type == 'OPENDAP' or service_type == 'DODS':
             if use_xarray:
                 try:
                     import xarray as xr
@@ -751,10 +800,10 @@ class Dataset:
                 except ImportError:
                     raise ImportError('OPENDAP access needs netCDF4-python'
                                       'to be installed.') from None
-        elif service in self.ncss_service_names:
+        elif service_type in self.ncss_service_names:
             from .ncss import NCSS
             provider = NCSS
-        elif service == 'HTTPServer' or service == CaseInsensitiveStr('http'):
+        elif service_type == 'HTTPServer' or service_type == CaseInsensitiveStr('http'):
             provider = session_manager.urlopen
         else:
             raise ValueError(service + ' is not an access method supported by Siphon')
