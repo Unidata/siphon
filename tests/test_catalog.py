@@ -6,10 +6,17 @@
 from datetime import datetime
 import logging
 from unittest.mock import patch
+import xml.etree.ElementTree as ET  # noqa: N814
 
 import pytest
 
-from siphon.catalog import get_latest_access_url, TDSCatalog
+from siphon.catalog import (
+    CompoundService,
+    Dataset,
+    get_latest_access_url,
+    SimpleService,
+    TDSCatalog,
+)
 from siphon.testing import get_recorder
 
 log = logging.getLogger('siphon.catalog')
@@ -422,3 +429,99 @@ def test_oceandata_hyrax_dataset():
     with patch('netCDF4.Dataset') as mocked_dataset:
         assert cat.datasets[0].remote_access() is not None
         mocked_dataset.assert_called_once_with(dap_url)
+
+
+@recorder.use_cassette('thredds-test-default-5-0')
+def test_tds5_duplicate_ncss_service_types():
+    """Test THREDDS v5 catalogs exposing both ncssGrid and ncssPoint (gh-932)."""
+    url = 'http://localhost:8081/thredds/catalog/catalog.xml'
+    cat = TDSCatalog(url)
+    ds = cat.datasets['Test Grid Dataset']
+
+    assert ds.access_urls['ncssGrid'] == (
+        'http://localhost:8081/thredds/ncss/grid/test/crossSeamProjection.nc'
+    )
+    assert ds.access_urls['ncssPoint'] == (
+        'http://localhost:8081/thredds/ncss/point/test/crossSeamProjection.nc'
+    )
+    assert ds.access_urls['OPENDAP'] == (
+        'http://localhost:8081/thredds/dodsC/test/crossSeamProjection.nc'
+    )
+
+    with patch('siphon.ncss.NCSS') as mocked_ncss:
+        ds.subset()
+        mocked_ncss.assert_called_once_with(ds.access_urls['ncssGrid'])
+
+    with patch('siphon.ncss.NCSS') as mocked_ncss:
+        ds.subset('NCSSPOINT')
+        mocked_ncss.assert_called_once_with(ds.access_urls['ncssPoint'])
+
+    with pytest.raises(ValueError, match='not a valid service for subset'):
+        ds.subset('OPENDAP')
+
+
+def test_duplicate_service_type_in_access_elements():
+    """Test dataset <access> elements sharing a serviceType keep distinct entries."""
+    ncss_grid = SimpleService(
+        ET.fromstring(
+            '<service name="ncssGrid" serviceType="NetcdfSubset" '
+            'base="/thredds/ncss/grid/" />'
+        )
+    )
+    ncss_point = SimpleService(
+        ET.fromstring(
+            '<service name="ncssPoint" serviceType="NetcdfSubset" '
+            'base="/thredds/ncss/point/" />'
+        )
+    )
+    http_svc = SimpleService(
+        ET.fromstring(
+            '<service name="http" serviceType="HTTPServer" base="/thredds/fileServer/" />'
+        )
+    )
+    ds = Dataset(ET.fromstring('<dataset name="sample.nc" />'))
+    ds.add_access_element_info(
+        ET.fromstring('<access serviceName="ncssGrid" urlPath="dir/sample.nc" />')
+    )
+    ds.add_access_element_info(
+        ET.fromstring('<access serviceName="ncssPoint" urlPath="dir/sample.nc" />')
+    )
+    ds.add_access_element_info(
+        ET.fromstring('<access serviceName="http" urlPath="dir/sample.nc" />')
+    )
+
+    ds.make_access_urls(
+        'https://example.org/thredds/catalog.xml',
+        [ncss_grid, ncss_point, http_svc],
+        metadata={},
+    )
+
+    assert ds.access_urls['ncssGrid'] == 'https://example.org/thredds/ncss/grid/dir/sample.nc'
+    assert ds.access_urls['ncssPoint'] == 'https://example.org/thredds/ncss/point/dir/sample.nc'
+    assert ds.access_urls['HTTPServer'] == (
+        'https://example.org/thredds/fileServer/dir/sample.nc'
+    )
+
+
+def test_single_service_type_and_same_name_override():
+    """Test single NetcdfSubset keeps serviceType key even with <access> override."""
+    compound = CompoundService(
+        ET.fromstring(
+            '<service name="all" serviceType="Compound" base="">'
+            '  <service name="ncss" serviceType="NetcdfSubset" base="/thredds/ncss/" />'
+            '</service>'
+        )
+    )
+    ds = Dataset(ET.fromstring('<dataset name="sample.nc" urlPath="a/sample.nc" />'))
+    ds.add_access_element_info(
+        ET.fromstring('<access serviceName="ncss" urlPath="b/sample.nc" />')
+    )
+
+    ds.make_access_urls(
+        'https://example.org/thredds/catalog.xml',
+        [compound],
+        metadata={'serviceName': 'all'},
+    )
+
+    assert list(ds.access_urls.keys()) == ['NetcdfSubset']
+    assert ds.access_urls['NetcdfSubset'] == 'https://example.org/thredds/ncss/b/sample.nc'
