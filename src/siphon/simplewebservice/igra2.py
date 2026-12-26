@@ -6,7 +6,6 @@
 import datetime
 from io import BytesIO, StringIO
 import itertools
-import sys
 import warnings
 from zipfile import ZipFile
 
@@ -44,7 +43,9 @@ class IGRAUpperAir(HTTPEndPoint):
 
         Returns
         -------
-            :class: `pandas.DataFrame` containing the data.
+        tuple of pandas.DataFrame
+            Observations and sounding headers. The header's ``release_time`` is in seconds
+            since midnight UTC, or NaN if the release hour or minute is unknown.
 
         """
         igra2 = cls()
@@ -201,7 +202,7 @@ class IGRAUpperAir(HTTPEndPoint):
         def _ctime(strformat='MMMSS'):
             """Return a function converting a string from MMMSS or HHMM to seconds."""
             def _ctime_strformat(val):
-                time = val.strip().zfill(5)
+                time = val.strip().zfill(len(strformat))
 
                 if int(time) < 0 or int(time) == 9999:
                     return np.nan
@@ -213,9 +214,11 @@ class IGRAUpperAir(HTTPEndPoint):
                     elif strformat == 'HHMM':
                         hours = int(time[0:2])
                         minutes = int(time[2:4])
+                        if minutes == 99:  # IGRA reports HH99 when only the hour is known.
+                            return np.nan
                         time_seconds = hours * 3600 + minutes * 60
                     else:
-                        sys.exit('Unrecognized time format')
+                        raise ValueError(f'Unrecognized time format "{strformat}"')
 
                 return time_seconds
             return _ctime_strformat
