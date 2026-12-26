@@ -4,6 +4,7 @@
 """Test IGRA2 upper air dataset access."""
 
 from datetime import datetime
+from math import isnan
 
 from numpy.testing import assert_almost_equal
 import pytest
@@ -60,8 +61,9 @@ def subset_date(dt):
                        before_record_response=subset_date(datetime(2010, 6, 1)))
 def test_igra2():
     """Test that we are properly parsing data from the IGRA2 archive."""
-    df, _header = IGRAUpperAir.request_data(datetime(2010, 6, 1, 12), 'USM00070026')
+    df, header = IGRAUpperAir.request_data(datetime(2010, 6, 1, 12), 'USM00070026')
 
+    assert header['release_time'][0] == 11 * 3600
     assert_almost_equal(df['lvltyp1'][5], 1, 1)
     assert_almost_equal(df['lvltyp2'][5], 0, 1)
     assert_almost_equal(df['etime'][5], 126, 2)
@@ -93,9 +95,10 @@ def test_igra2():
                        before_record_response=subset_date(datetime(2014, 9, 10)))
 def test_igra2_drvd():
     """Test that we are properly parsing data from the IGRA2 archive."""
-    df, _header = IGRAUpperAir.request_data(datetime(2014, 9, 10, 0),
+    df, header = IGRAUpperAir.request_data(datetime(2014, 9, 10, 0),
                                            'USM00070026', derived=True)
 
+    assert header['release_time'][0] == 23 * 3600 + 4 * 60
     assert_almost_equal(df['pressure'][5], 947.43, 2)
     assert_almost_equal(df['reported_height'][5], 610., 2)
     assert_almost_equal(df['calculated_height'][5], 610., 2)
@@ -134,6 +137,23 @@ def test_igra2_drvd():
     assert df.units['v_wind'] == 'meter / second'
     assert df.units['v_wind_gradient'] == '(meter / second) / kilometer)'
     assert df.units['refractive_index'] == 'unitless'
+
+
+def test_igra2_times():
+    """Release times are HHMM, while elapsed times are unpadded MMMSS."""
+    params = IGRAUpperAir()._get_fwf_params()
+    release = params['header']['converters']['release_time']
+    elapsed = params['body']['converters']['etime']
+
+    assert release('1142') == 11 * 3600 + 42 * 60
+    assert release(' 007') == 7 * 60
+    assert release('0000') == 0
+    assert isnan(release('9999'))
+    assert isnan(release('1199'))  # Only the hour is known
+    assert elapsed('  206') == 126
+    assert elapsed('10512') == 105 * 60 + 12
+    assert isnan(elapsed('-8888'))
+    assert isnan(elapsed('-9999'))
 
 
 @recorder.use_cassette('igra2_nodata')
