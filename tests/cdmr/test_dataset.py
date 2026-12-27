@@ -292,6 +292,15 @@ def test_groups():
     assert_almost_equal(dat[0], 1.0)
 
 
+@recorder.use_cassette('nc4_groups')
+def test_nested_group_path():
+    """Test that paths in nested groups include every parent group."""
+    ds = Dataset('http://localhost:8080/thredds/cdmremote/nc4/tst/tst_groups.nc')
+    g3 = ds.groups['g2'].groups['g3']
+    assert g3.path == '/g2/g3'
+    assert g3.variables['var'].path == '/g2/g3/var'
+
+
 @recorder.use_cassette('nc4_chararray')
 def test_char():
     """Test processing arrays of characters."""

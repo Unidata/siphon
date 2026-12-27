@@ -42,6 +42,7 @@ class Group(AttributeContainer):
         self.variables = OrderedDict()
         self.dimensions = OrderedDict()
         self.types = OrderedDict()
+        self._parent = parent
         if parent:
             self.dataset = parent.dataset
         else:
@@ -54,7 +55,7 @@ class Group(AttributeContainer):
         if self.dataset is self:
             return ''
         else:  # Otherwise recurse
-            return self.dataset.path + '/' + self.name
+            return self._parent.path + '/' + self.name
 
     def load_from_stream(self, group):
         """Load a Group from an NCStream object."""
