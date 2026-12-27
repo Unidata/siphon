@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use Siphon in your research, please cite it using this metadata."
+title: "Siphon: A collection of Python utilities for accessing remote atmospheric and oceanic datasets"
+type: software
+authors:
+  - family-names: May
+    given-names: Ryan
+  - family-names: Arms
+    given-names: Sean
+  - family-names: Leeman
+    given-names: John
+  - family-names: Chastang
+    given-names: Julien
+version: "0.11.0"
+date-released: "2026-07-20"
+repository-code: https://github.com/Unidata/siphon
+url: https://github.com/Unidata/siphon/releases/tag/v0.11.0
