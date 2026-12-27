@@ -8,6 +8,7 @@ from numpy.testing import assert_almost_equal, assert_array_almost_equal, assert
 import pytest
 
 from siphon.cdmr import Dataset
+from siphon.cdmr.dataset import Group
 from siphon.testing import get_recorder
 
 recorder = get_recorder(__file__)
@@ -299,6 +300,10 @@ def test_nested_group_path():
     g3 = ds.groups['g2'].groups['g3']
     assert g3.path == '/g2/g3'
     assert g3.variables['var'].path == '/g2/g3/var'
+
+    g4 = Group(g3)
+    g4.name = 'g4'
+    assert g4.path == '/g2/g3/g4'
 
 
 @recorder.use_cassette('nc4_chararray')
