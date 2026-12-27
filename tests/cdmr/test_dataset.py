@@ -8,6 +8,7 @@ from numpy.testing import assert_almost_equal, assert_array_almost_equal, assert
 import pytest
 
 from siphon.cdmr import Dataset
+from siphon.cdmr.dataset import Group
 from siphon.testing import get_recorder
 
 recorder = get_recorder(__file__)
@@ -290,6 +291,19 @@ def test_groups():
     dat = var[:]
     assert dat.shape == (1,)
     assert_almost_equal(dat[0], 1.0)
+
+
+@recorder.use_cassette('nc4_groups')
+def test_nested_group_path():
+    """Test that paths in nested groups include every parent group."""
+    ds = Dataset('http://localhost:8080/thredds/cdmremote/nc4/tst/tst_groups.nc')
+    g3 = ds.groups['g2'].groups['g3']
+    assert g3.path == '/g2/g3'
+    assert g3.variables['var'].path == '/g2/g3/var'
+
+    g4 = Group(g3)
+    g4.name = 'g4'
+    assert g4.path == '/g2/g3/g4'
 
 
 @recorder.use_cassette('nc4_chararray')
