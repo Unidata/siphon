@@ -87,6 +87,8 @@ def test_igra2():
     assert df.units['speed'] == 'meter / second'
     assert df.units['direction'] == 'degrees'
     assert df.units['etime'] == 'second'
+    # HHMM release times must be padded to four characters, not five.
+    assert _header['release_time'] == 23 * 3600 + 3 * 60
 
 
 @recorder.use_cassette('igra2_derived',

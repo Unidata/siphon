@@ -201,7 +201,10 @@ class IGRAUpperAir(HTTPEndPoint):
         def _ctime(strformat='MMMSS'):
             """Return a function converting a string from MMMSS or HHMM to seconds."""
             def _ctime_strformat(val):
-                time = val.strip().zfill(5)
+                # MMMSS is five characters, while HHMM is four.  Padding both
+                # formats to five characters shifts HHMM values by one digit.
+                width = 5 if strformat == 'MMMSS' else 4
+                time = val.strip().zfill(width)
 
                 if int(time) < 0 or int(time) == 9999:
                     return np.nan
